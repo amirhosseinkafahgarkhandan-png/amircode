@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>LAST MYTH | آخرین اسطوره</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#a8dbf7;font-family:Tahoma,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block}
+.ui{position:fixed;pointer-events:none;color:#fff;text-shadow:0 1px 4px #000}
+#hud{top:10px;right:12px;left:12px;font-size:14px;z-index:20}
+#title{color:#e8c26a;font-weight:bold;font-size:16px}
+#hpbar{width:170px;height:12px;background:rgba(0,0,0,.4);border-radius:6px;overflow:hidden;margin-top:4px}
+#hp{height:100%;width:100%;background:#e74c3c;transition:width .2s}
+#msg{top:34%;left:0;right:0;text-align:center;font-size:18px;opacity:0;transition:opacity .5s;padding:0 20px;z-index:30}
+#mini{position:fixed;left:10px;bottom:10px;width:140px;height:140px;border:2px solid #fff;border-radius:8px;background:#000;pointer-events:none;z-index:15}
+#big{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(90vw,90vh);height:min(90vw,90vh);border:2px solid #fff;border-radius:10px;background:#000;display:none;pointer-events:none;z-index:40}
+#scope{position:fixed;left:0;top:0;width:100%;height:100%;display:none;pointer-events:none;z-index:25}
+#joy{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);display:none;pointer-events:none;z-index:20}
+#knob{position:absolute;width:50px;height:50px;left:35px;top:35px;border-radius:50%;background:rgba(232,194,106,.65)}
+button{position:fixed;width:62px;height:62px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(0,0,0,.35);color:#fff;font:12px Tahoma;touch-action:none;-webkit-tap-highlight-color:transparent;z-index:20}
+#bFire{right:22px;bottom:22px;width:84px;height:84px;background:rgba(200,50,40,.6);font-size:14px}
+#bJump{right:120px;bottom:30px}
+#bRun{right:120px;bottom:104px}
+#bUse{right:192px;bottom:30px}
+#bPick{right:192px;bottom:104px}
+#bWeap{right:264px;bottom:30px}
+#bView{right:264px;bottom:104px}
+#bAds{right:22px;bottom:118px}
+
+/* --- UI داستانی --- */
+#storyUI{position:fixed;inset:0;pointer-events:none;z-index:50;display:none}
+#black{position:absolute;inset:0;background:#000;opacity:0;transition:opacity 1.2s}
+#dialogBox{position:absolute;bottom:18%;left:8%;right:8%;background:rgba(0,0,0,.78);border:1px solid #e8c26a;border-radius:12px;padding:14px 16px;display:none;align-items:flex-start;gap:12px;direction:rtl}
+#portrait{width:72px;height:72px;border-radius:8px;background:#1a2a3a;border:2px solid #e8c26a;flex-shrink:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:28px}
+#dialogText{flex:1;font-size:16px;line-height:1.6;color:#f0e6d2}
+#dialogName{color:#e8c26a;font-weight:bold;margin-bottom:4px;font-size:14px}
+#warnOverlay{position:absolute;inset:0;pointer-events:none;display:none}
+#cinematicSkip{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.55);color:#fff;padding:6px 14px;border-radius:20px;font-size:13px;opacity:.7;display:none}
+#subtitle{position:absolute;bottom:28%;left:10%;right:10%;text-align:center;font-size:17px;color:#fff;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .4s;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="hud" class="ui">
+  <div id="title">LAST MYTH | آخرین اسطوره</div>
+  <div>جان: <span id="hpt">100</span> / 100</div>
+  <div id="hpbar"><div id="hp"></div></div>
+  <div id="weap"></div>
+</div>
+<div id="msg" class="ui"></div>
+<canvas id="mini" width="280" height="280"></canvas>
+<canvas id="big" width="800" height="800"></canvas>
+<svg id="scope" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">
+  <line x1="36" y1="50" x2="46" y2="50" stroke="#2dff5a" stroke-width=".35"/>
+  <line x1="54" y1="50" x2="64" y2="50" stroke="#2dff5a" stroke-width=".35"/>
+  <line x1="50" y1="36" x2="50" y2="46" stroke="#2dff5a" stroke-width=".35"/>
+  <line x1="50" y1="54" x2="50" y2="64" stroke="#2dff5a" stroke-width=".35"/>
+  <circle cx="50" cy="50" r=".5" fill="#ff1a1a"/>
+</svg>
+<div id="joy"><div id="knob"></div></div>
+<button id="bFire">شلیک</button>
+<button id="bJump">پرش</button>
+<button id="bRun">دویدن</button>
+<button id="bUse">سوار/پیاده</button>
+<button id="bPick">گرفتن/گذاشتن</button>
+<button id="bWeap">تفنگ</button>
+<button id="bView">دوربین</button>
+<button id="bAds">نشانه</button>
+
+<!-- UI داستانی -->
+<div id="storyUI">
+  <div id="black"></div>
+  <div id="warnOverlay"></div>
+  <div id="dialogBox">
+    <div id="portrait">🪖</div>
+    <div>
+      <div id="dialogName">مرتضی</div>
+      <div id="dialogText"></div>
+    </div>
+  </div>
+  <div id="subtitle"></div>
+  <div id="cinematicSkip">برای رد کردن سکانس کلیک کنید</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+'use strict';
+const TAU = Math.PI * 2;
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rnd = () => Math.random();
+
+// ---------- صحنه، نور صبح و رندر ----------
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xa8dbf7);
+scene.fog = new THREE.Fog(0xd8f0ff, 90, 280);
+const cam = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 600);
+scene.add(cam);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+addEventListener('resize', () => {
+  cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+scene.add(new THREE.HemisphereLight(0xfff4e0, 0x8a9a78, 0.95));
+const sun = new THREE.DirectionalLight(0xfff0d0, 0.8);
+sun.position.set(80, 60, -30);
+scene.add(sun);
+
+// ---------- ابزارهای ساخت ----------
+const M = (c, o) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, o || {}));
+const blackM = M(0x111111);
+const add = (o, p) => { (p || scene).add(o); return o; };
+const box = (w, h, d, m, x, y, z, p) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); return add(o, p); };
+const cyl = (rt, rb, h, m, x, y, z, p) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 12), m); o.position.set(x, y, z); return add(o, p); };
+const flat = (w, d, c, x, y, z) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, d), M(c)); o.rotation.x = -Math.PI / 2; o.position.set(x, y, z); return add(o); };
+
+// ---------- شهر ساحلی ----------
+const ROADS = [-75, -45, -15, 15, 45, 75];
+const obstacles = [], solids = [], cars = [], npcs = [], guns = [], decals = [], parts = [], tracers = [];
+const buildings = []; // برای تخریب
+
+flat(500, 500, 0xd8b37c, 0, 0, 0);
+flat(200, 500, 0x2b86b0, -212, 0.03, 0);
+flat(14, 500, 0xe9d3a4, -107, 0.02, 0);
+ROADS.forEach(r => { flat(10, 210, 0x3a3d42, r, 0.02, 0); flat(210, 10, 0x3a3d42, 0, 0.02, r); });
+flat(20, 20, 0xe6d2a8, 0, 0.03, 0);
+cyl(4, 4.2, 0.8, M(0xcfc5b4), 0, 0.4, 0);
+obstacles.push({ x: 0, z: 0, hx: 4, hz: 4 });
+
+const palette = [0xb5654a, 0xd8c3a0, 0xc08a5a, 0xe2d2b0, 0x9c6b4e, 0xf0e6d2];
+const awn = [0xc0392b, 0x2e86ab, 0xe67e22, 0x27ae60, 0xf1c40f];
+const trimM = M(0xe9dcc4), glassM = M(0x2c3e52, { emissive: 0x0c1622 });
+const litM = M(0xffe2a0, { emissive: 0xffb84d, emissiveIntensity: 0.5 });
+const woodM = M(0x6b4226), acM = M(0xb8c0c8), tankM = M(0x8a8f96);
+const winA = [], winB = [];
+
+function building(cx, cz) {
+  const w = 11 + rnd() * 3, d = 11 + rnd() * 3, fl = 3 + Math.floor(rnd() * 6), h = fl * 3.2;
+  const x = cx + rnd() * 2 - 1, z = cz + rnd() * 2 - 1;
+  const mesh = box(w, h, d, M(palette[Math.floor(rnd() * palette.length)]), x, h / 2, z);
+  solids.push(mesh);
+  box(w + 0.5, 0.4, d + 0.5, trimM, x, h + 0.2, z);
+  box(1.6, 0.9, 1.2, acM, x - w / 4, h + 0.85, z + d / 4);
+  if (rnd() < 0.6) cyl(1, 1, 2, tankM, x + (rnd() < 0.5 ? -2.5 : 2.5), h + 1.4, z);
+  obstacles.push({ x, z, hx: w / 2, hz: d / 2 });
+  buildings.push({ mesh, x, z, w, d, h, destroyed: false });
+  const shop = rnd() < 0.4;
+  [[0, 1, w, 0], [0, -1, w, Math.PI], [1, 0, d, Math.PI / 2], [-1, 0, d, -Math.PI / 2]].forEach((F, fi) => {
+    const [nx, nz, len, ry] = F;
+    const cols = Math.max(1, Math.floor((len - 1) / 2.8));
+    for (let f = 0; f < fl; f++) {
+      if (f === 0 && fi === 0) continue;
+      for (let c = 0; c < cols; c++) {
+        const off = (c - (cols - 1) / 2) * 2.8;
+        (rnd() < 0.25 ? winB : winA).push({
+          x: nx ? x + nx * (w / 2 + 0.06) : x + off,
+          y: f * 3.2 + 1.9,
+          z: nz ? z + nz * (d / 2 + 0.06) : z + off,
+          ry
+        });
+      }
+    }
+    if (fi === 0) {
+      const fz = z + d / 2 + 0.05;
+      if (shop) {
+        box(w * 0.7, 2.4, 0.1, litM, x, 1.4, fz + 0.02);
+        box(w * 0.6, 0.1, 0.5, woodM, x, 1.1, fz + 0.4);
+        box(w * 0.8, 0.25, 1.2, M(awn[Math.floor(rnd() * awn.length)]), x, 3.1, fz + 0.6);
+      } else {
+        box(1.4, 2.4, 0.15, woodM, x, 1.2, fz + 0.03);
+      }
+    }
+  });
+}
+for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) {
+  if (i === 0 && j === 0) continue;
+  building(i * 30, j * 30);
+}
+function instanced(list, m) {
+  if (!list.length) return;
+  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1.3, 1.5, 0.12), m, list.length);
+  const d = new THREE.Object3D();
+  list.forEach((t, i) => { d.position.set(t.x, t.y, t.z); d.rotation.set(0, t.ry, 0); d.updateMatrix(); mesh.setMatrixAt(i, d.matrix); });
+  add(mesh);
+}
+instanced(winA, glassM);
+instanced(winB, litM);
+
+// درختان
+const trunkG = new THREE.CylinderGeometry(0.2, 0.28, 2.6, 6), leafG = new THREE.SphereGeometry(1.8, 10, 8), cypG = new THREE.ConeGeometry(0.9, 4.2, 8);
+const trunkM = M(0x6b4f32), leafM = M(0x5f8f4a), cypM = M(0x2f5d3a);
+function tree(x, z, cyp) {
+  const t = new THREE.Mesh(trunkG, trunkM); t.position.set(x, 1.3, z); add(t);
+  const c = new THREE.Mesh(cyp ? cypG : leafG, cyp ? cypM : leafM); c.position.set(x, cyp ? 4.2 : 4, z); add(c);
+  obstacles.push({ x, z, hx: 0.3, hz: 0.3 });
+}
+ROADS.forEach(r => { for (let t = -90; t <= 90; t += 30) { tree(r - 5.4, t, false); tree(r + 5.4, t, false); } });
+for (let t = -90; t <= 90; t += 30) tree(-101, t, true);
+
+// ---------- ماشین‌ها ----------
+const carCols = [0xc0392b, 0xecf0f1, 0x2c3e50, 0xf39c12, 0x7f8c8d, 0x16a085];
+function makeCar() {
+  const g = new THREE.Group();
+  const col = carCols[Math.floor(rnd() * carCols.length)];
+  box(2, 0.8, 4.2, M(col), 0, 0.6, 0, g);
+  box(1.7, 0.6, 2.2, M(0x9fb8c8), 0, 1.3, -0.2, g);
+  [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([sx, sz]) => box(0.35, 0.5, 0.6, blackM, sx * 1.05, 0.3, sz * 1.4, g));
+  add(g); solids.push(g);
+  return g;
+}
+function spawnCar(mode, axis, line, dir, pos) {
+  const c = { g: makeCar(), mode, axis, line, dir, pos, speed: mode === 'ai' ? 4 + rnd() * 4 : 0, x: 0, z: 0, ry: 0, flipped: false };
+  cars.push(c); return c;
+}
+function placeAI(c) {
+  if (c.axis === 'x') { c.x = c.pos; c.z = c.line + 2.5 * c.dir; c.ry = c.dir > 0 ? Math.PI / 2 : -Math.PI / 2; }
+  else { c.z = c.pos; c.x = c.line + 2.5 * c.dir; c.ry = c.dir > 0 ? 0 : Math.PI; }
+}
+for (let i = 0; i < 8; i++) { const c = spawnCar('ai', rnd() < 0.5 ? 'x' : 'z', ROADS[i % 6], i % 2 ? 1 : -1, rnd() * 200 - 100); placeAI(c); }
+const parked = spawnCar('parked', 'x', 0, 1, 0);
+parked.x = -8; parked.z = 17; parked.ry = 0;
+
+// ---------- مردم ----------
+const npcColors = [0x5b6b3a, 0x3d4f6b, 0x8a6d3b, 0x6b3d3d, 0x2f5f5a, 0x7a7a7a];
+function makeHuman(col) {
+  const g = new THREE.Group();
+  cyl(0.3, 0.28, 1.2, M(col), 0, 1.1, 0, g);
+  cyl(0.2, 0.18, 0.9, M(0x333a4a), 0, 0.45, 0, g);
+  const h = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), M(0xd9a77e)); h.position.y = 2; g.add(h);
+  add(g); return g;
+}
+for (let i = 0; i < 14; i++) {
+  const n = {
+    axis: rnd() < 0.5 ? 'x' : 'z', line: ROADS[Math.floor(rnd() * ROADS.length)],
+    dir: rnd() < 0.5 ? 1 : -1, side: rnd() < 0.5 ? 4.2 : -4.2,
+    pos: rnd() * 200 - 100, speed: 1.6 + rnd() * 1.2, hp: 100, dead: false,
+    gun: rnd() < 0.3 ? (rnd() < 0.5 ? 'sniper' : 'ak') : null, x: 0, z: 0, ry: 0
+  };
+  n.g = makeHuman(npcColors[Math.floor(rnd() * npcColors.length)]);
+  n.g.userData.npc = n;
+  npcs.push(n);
+}
+function updateNPC(n, dt) {
+  if (n.dead) return;
+  n.pos += n.dir * n.speed * dt;
+  if (n.pos > 100) n.pos = -100; if (n.pos < -100) n.pos = 100;
+  if (n.axis === 'x') { n.x = n.pos; n.z = n.line + n.side; n.ry = n.dir > 0 ? Math.PI / 2 : -Math.PI / 2; }
+  else { n.z = n.pos; n.x = n.line + n.side; n.ry = n.dir > 0 ? 0 : Math.PI; }
+  n.g.position.set(n.x, 0, n.z); n.g.rotation.y = n.ry;
+}
+function killNPC(n) {
+  if (n.dead) return;
+  n.dead = true;
+  n.g.rotation.x = -Math.PI / 2;
+  n.g.position.set(n.x, 0.3, n.z);
+  const d = new THREE.Mesh(new THREE.CircleGeometry(0.6 + rnd() * 0.5, 14), M(0x7a0c0c, { transparent: true, opacity: 0.85 }));
+  d.rotation.x = -Math.PI / 2;
+  d.position.set(n.x + (rnd() - 0.5) * 0.6, 0.05, n.z + (rnd() - 0.5) * 0.6);
+  add(d); decals.push(d);
+  if (n.gun) dropGun(n.gun, n.x + 0.8, n.z);
+}
+function spawnBlood(p) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 6), M(0x9b0d0d));
+  m.position.copy(p); add(m);
+  parts.push({ m, v: new THREE.Vector3((rnd() - 0.5) * 3, 1 + rnd() * 2.5, (rnd() - 0.5) * 3), life: 0.7 });
+}
+function hitNPC(n, dmg, p) {
+  n.hp -= dmg;
+  sfx('hit');
+  for (let i = 0; i < 8; i++) spawnBlood(p);
+  if (n.hp <= 0) killNPC(n);
+}
+
+// ---------- تفنگ‌ها ----------
+const gunNames = { ak: 'کلاشینکوف', sniper: 'تک‌تیرانداز' };
+function makeGun(type) {
+  const g = new THREE.Group();
+  if (type === 'sniper') {
+    box(0.12, 0.16, 1.3, M(0x2a2f2a), 0, 0, 0, g);
+    const sc = cyl(0.06, 0.06, 0.5, blackM, 0, 0.14, -0.1, g); sc.rotation.x = Math.PI / 2;
+    box(0.12, 0.3, 0.2, M(0x3a2a1a), 0, -0.2, 0.35, g);
+  } else {
+    box(0.12, 0.16, 0.9, M(0x4a3f2a), 0, 0, 0, g);
+    box(0.1, 0.3, 0.14, blackM, 0, -0.2, 0.1, g);
+    box(0.1, 0.12, 0.25, M(0x6b4a2a), 0, -0.05, 0.6, g);
+  }
+  return g;
+}
+function dropGun(type, x, z) {
+  const g = makeGun(type);
+  g.position.set(x, 0.12, z); g.rotation.y = rnd() * 3;
+  add(g); guns.push({ type, g, x, z });
+}
+dropGun('sniper', -3, 17);
+
+let viewMode = 'third', camYaw = 0, camPitch = 0, hp = 100, inCar = null;
+let onGround = true, vy = 0, walkTime = 0, wantJump = false, curFov = 70, bigOn = false;
+let adsToggle = false, adsMouse = false, fireMouse = false, fireBtn = false, fireId = null, runBtn = false;
+let slots = ['ak', null], cur = 0, heldGun = null, lastShot = 0, joyX = 0, joyY = 0;
+
+// ---------- بازیکن: امیرحسین ----------
+const player = new THREE.Group();
+add(player);
+const navy = M(0x1f2a44), skin = M(0xd9a77e), hairM = M(0x1a1210), gold = M(0xe8c26a, { emissive: 0x3a2a08 });
+cyl(0.34, 0.3, 0.95, navy, 0, 1.45, 0, player);
+const sh = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 10), navy); sh.position.y = 1.92; sh.scale.set(1, 0.5, 0.8); player.add(sh);
+box(0.22, 0.25, 0.04, M(0x141c30), 0, 1.8, 0.3, player);
+for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 6), gold); b.position.set(0, 1.6 - i * 0.22, 0.31); player.add(b); }
+box(0.14, 0.1, 0.05, gold, -0.22, 1.85, 0.2, player).rotation.z = 0.4;
+box(0.14, 0.1, 0.05, gold, -0.22, 1.72, 0.2, player).rotation.z = 0.4;
+cyl(0.32, 0.32, 0.08, blackM, 0, 0.98, 0, player);
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 16, 14), skin); head.position.y = 2.43; player.add(head);
+const hair = new THREE.Mesh(new THREE.SphereGeometry(0.29, 16, 10, 0, TAU, 0, Math.PI * 0.5), hairM); hair.position.set(0, 2.5, -0.01); player.add(hair);
+const armL = new THREE.Group(), armR = new THREE.Group(), legL = new THREE.Group(), legR = new THREE.Group();
+armL.position.set(-0.42, 1.8, 0); armR.position.set(0.42, 1.8, 0);
+legL.position.set(-0.16, 0.95, 0); legR.position.set(0.16, 0.95, 0);
+[armL, armR, legL, legR].forEach(g => player.add(g));
+[armL, armR].forEach(a => {
+  cyl(0.1, 0.09, 0.7, navy, 0, -0.35, 0, a);
+  const gl = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), blackM); gl.position.y = -0.8; a.add(gl);
+});
+[legL, legR].forEach(l => { cyl(0.13, 0.11, 0.9, navy, 0, -0.45, 0, l); box(0.2, 0.18, 0.32, blackM, 0, -0.92, 0.06, l); });
+player.position.set(0, 0, 15);
+
+// ---------- کنترل‌ها ----------
+function say(t, ms) {
+  const m = $('msg'); m.textContent = t; m.style.opacity = 1;
+  clearTimeout(say.t); say.t = setTimeout(() => { m.style.opacity = 0; }, ms || 2400);
+}
+function hud() {
+  $('hp').style.width = hp + '%'; $('hpt').textContent = Math.max(0, Math.floor(hp));
+  $('weap').textContent = 'تفنگ ۱: ' + (slots[0] ? gunNames[slots[0]] : 'خالی') + (cur === 0 ? ' ◀' : '') +
+    ' | تفنگ ۲: ' + (slots[1] ? gunNames[slots[1]] : 'خالی') + (cur === 1 ? ' ◀' : '');
+}
+function refreshHeld() {
+  if (heldGun && heldGun.parent) heldGun.parent.remove(heldGun);
+  heldGun = slots[cur] ? makeGun(slots[cur]) : null;
+}
+function attachGun() {
+  if (!heldGun) return;
+  const first = viewMode === 'first';
+  const want = first ? cam : armR;
+  if (heldGun.parent !== want) want.add(heldGun);
+  if (first) { heldGun.position.set(0.22, -0.22, -0.5); heldGun.rotation.set(0, 0, 0); }
+  else { heldGun.position.set(0, -0.7, 0.3); heldGun.rotation.set(-0.4, 0, 0); }
+}
+function switchTo(i) { cur = i; refreshHeld(); hud(); }
+function nearestGun() {
+  let best = null, bd = 2.5;
+  for (const g of guns) {
+    const d = Math.hypot(g.x - player.position.x, g.z - player.position.z);
+    if (d < bd) { bd = d; best = g; }
+  }
+  return best;
+}
+function dropCurrent() {
+  if (!slots[cur]) return;
+  const x = player.position.x - Math.sin(camYaw) * 1.2, z = player.position.z - Math.cos(camYaw) * 1.2;
+  dropGun(slots[cur], x, z); slots[cur] = null;
+  refreshHeld(); hud(); say('تفنگ روی زمین گذاشته شد.');
+}
+function pickDrop() {
+  if (inCar || story.lockControls) return;
+  const g = nearestGun();
+  if (!g) { dropCurrent(); return; }
+  if (slots[cur]) dropCurrent();
+  slots[cur] = g.type;
+  guns.splice(guns.indexOf(g), 1); scene.remove(g.g);
+  sfx('pick'); refreshHeld(); hud();
+  say('گرفتید: ' + gunNames[g.type]);
+}
+function toggleView() {
+  if (story.lockControls) return;
+  viewMode = viewMode === 'third' ? 'first' : 'third';
+  player.visible = viewMode === 'third';
+  say(viewMode === 'first' ? 'دوربین: شخص اول' : 'دوربین: شخص سوم', 1200);
+}
+function toggleADS() { if (!story.lockControls) adsToggle = !adsToggle; }
+function useKey() {
+  if (story.lockControls) return;
+  if (inCar) {
+    const c = inCar;
+    c.mode = 'parked'; c.speed = 0;
+    player.position.set(c.x + Math.cos(c.ry) * 2.4, 0, c.z - Math.sin(c.ry) * 2.4);
+    inCar = null; player.visible = viewMode === 'third';
+    say('پیاده شدید.'); return;
+  }
+  let best = null, bd = 4.5;
+  for (const c of cars) {
+    const d = Math.hypot(c.x - player.position.x, c.z - player.position.z);
+    if (d < bd) { bd = d; best = c; }
+  }
+  if (best) {
+    inCar = best; best.mode = 'player'; best.speed = 0;
+    player.visible = viewMode === 'third';
+    say('سوار ماشین شدید. W و S گاز و ترمز، A و D فرمان.');
+  } else say('ماشینی نزدیک نیست.', 1400);
+}
+
+const keys = {};
+addEventListener('keydown', e => {
+  if (e.target && e.target.tagName === 'INPUT') return;
+  const first = !keys[e.code];
+  keys[e.code] = true;
+  if (e.code === 'Space') e.preventDefault();
+  ensureAudio();
+  if (!first || story.lockControls) return;
+  switch (e.code) {
+    case 'Space': wantJump = true; break;
+    case 'KeyE': useKey(); break;
+    case 'KeyF': pickDrop(); break;
+    case 'KeyG': dropCurrent(); break;
+    case 'Digit1': switchTo(0); break;
+    case 'Digit2': switchTo(1); break;
+    case 'KeyV': toggleView(); break;
+    case 'KeyQ': toggleADS(); break;
+    case 'KeyM': bigOn = !bigOn; $('big').style.display = bigOn ? 'block' : 'none'; break;
+  }
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+
+const actions = { bJump: () => { if (!story.lockControls) wantJump = true; }, bUse: useKey, bPick: pickDrop, bWeap: () => { if (!story.lockControls) switchTo(1 - cur); }, bView: toggleView, bAds: toggleADS };
+Object.keys(actions).forEach(id => $(id).addEventListener('pointerdown', e => { e.preventDefault(); ensureAudio(); actions[id](); }));
+$('bRun').addEventListener('pointerdown', e => { e.preventDefault(); if (!story.lockControls) { runBtn = !runBtn; $('bRun').style.background = runBtn ? 'rgba(232,194,106,.6)' : ''; } });
+$('bFire').addEventListener('pointerdown', e => { e.preventDefault(); ensureAudio(); if (!story.lockControls) { fireId = e.pointerId; fireBtn = true; } });
+
+let joyId = null, joyOx = 0, joyOy = 0, lookId = null, lx = 0, ly = 0;
+addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('pointerdown', e => {
+  if (e.target.closest && e.target.closest('button')) return;
+  ensureAudio();
+  if (story.phase === 'cinematic' || story.phase === 'dialog') {
+    // اجازه رد کردن سکانس با کلیک
+    if (story.skipReady) story.skipCinematic();
+    return;
+  }
+  if (e.pointerType === 'mouse') {
+    if (e.button === 2) { adsMouse = true; return; }
+    if (e.button === 0) {
+      if (document.pointerLockElement) fireMouse = true;
+      else { try { renderer.domElement.requestPointerLock(); } catch (err) {} }
+    }
+    return;
+  }
+  if (e.clientX < innerWidth / 2 && joyId === null) {
+    joyId = e.pointerId; joyOx = e.clientX; joyOy = e.clientY;
+    const j = $('joy'); j.style.left = e.clientX + 'px'; j.style.top = e.clientY + 'px'; j.style.display = 'block';
+  } else if (lookId === null) {
+    lookId = e.pointerId; lx = e.clientX; ly = e.clientY;
+  }
+});
+addEventListener('pointermove', e => {
+  if (story.lockLook) return;
+  if (e.pointerType === 'mouse') {
+    if (document.pointerLockElement) {
+      camYaw -= e.movementX * 0.0025;
+      camPitch = clamp(camPitch - e.movementY * 0.0025, -1.2, 1.2);
+    }
+    return;
+  }
+  if (e.pointerId === joyId) {
+    let dx = e.clientX - joyOx, dy = e.clientY - joyOy;
+    const L = Math.hypot(dx, dy), m = 50;
+    if (L > m) { dx *= m / L; dy *= m / L; }
+    joyX = dx / m; joyY = dy / m;
+    $('knob').style.transform = `translate(${dx}px, ${dy}px)`;
+  } else if (e.pointerId === lookId) {
+    camYaw -= (e.clientX - lx) * 0.006;
+    camPitch = clamp(camPitch - (e.clientY - ly) * 0.004, -1.2, 1.2);
+    lx = e.clientX; ly = e.clientY;
+  }
+});
+function up(e) {
+  if (e.pointerId === fireId) { fireBtn = false; fireId = null; }
+  if (e.pointerType === 'mouse') { fireMouse = false; adsMouse = false; return; }
+  if (e.pointerId === joyId) { joyId = null; joyX = 0; joyY = 0; $('joy').style.display = 'none'; $('knob').style.transform = ''; }
+  if (e.pointerId === lookId) lookId = null;
+}
+addEventListener('pointerup', up);
+addEventListener('pointercancel', up);
+
+// ---------- صدا (وب‌آدیو) ----------
+let actx = null;
+function ensureAudio() {
+  if (actx) return;
+  try {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    const n = actx.sampleRate * 2, b = actx.createBuffer(1, n, actx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (rnd() * 2 - 1) * 0.5;
+    const s = actx.createBufferSource(); s.buffer = b; s.loop = true;
+    const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 350;
+    const g = actx.createGain(); g.gain.value = 0.04;
+    s.connect(f); f.connect(g); g.connect(actx.destination); s.start();
+  } catch (err) { actx = null; }
+}
+function sfx(k) {
+  if (!actx) return;
+  const t = actx.currentTime, g = actx.createGain(); g.connect(actx.destination);
+  if (k === 'shot') {
+    const n = Math.floor(actx.sampleRate * 0.25), b = actx.createBuffer(1, n, actx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (rnd() * 2 - 1) * Math.pow(1 - i / n, 3);
+    const s = actx.createBufferSource(); s.buffer = b; g.gain.value = 0.5; s.connect(g); s.start(t);
+  } else if (k === 'explosion') {
+    const n = Math.floor(actx.sampleRate * 0.6), b = actx.createBuffer(1, n, actx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (rnd() * 2 - 1) * Math.pow(1 - i / n, 1.8) * 0.9;
+    const s = actx.createBufferSource(); s.buffer = b; g.gain.value = 0.7; s.connect(g); s.start(t);
+  } else if (k === 'jet') {
+    const o = actx.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(80, t); o.frequency.exponentialRampToValueAtTime(40, t + 1.5);
+    o.connect(g); g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.6);
+    o.start(t); o.stop(t + 1.7);
+  } else {
+    const o = actx.createOscillator(); o.type = 'square';
+    o.frequency.value = k === 'hit' ? 900 : (k === 'pick' ? 520 : 300);
+    o.connect(g); g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+    o.start(t); o.stop(t + 0.13);
+  }
+}
+
+// ---------- شلیک، گلوله نارنجی و اثرات ----------
+function tracer(a, b) {
+  const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), new THREE.LineBasicMaterial({ color: 0xff8a1f }));
+  add(l); tracers.push({ l, life: 0.08 });
+}
+function fire(now) {
+  const t = slots[cur];
+  if (!t || inCar || story.lockControls) return;
+  const cd = t === 'sniper' ? 0.9 : 0.09;
+  if (now - lastShot < cd) return;
+  lastShot = now;
+  sfx('shot');
+  const dir = new THREE.Vector3(); cam.getWorldDirection(dir);
+  const from = cam.position.clone();
+  const ray = new THREE.Raycaster(from, dir, 0, 400);
+  const list = solids.concat(npcs.filter(n => !n.dead).map(n => n.g));
+  const hits = ray.intersectObjects(list, true);
+  let end = from.clone().addScaledVector(dir, 300);
+  if (hits.length) {
+    const h = hits[0];
+    end = h.point.clone();
+    let o = h.object;
+    while (o && !o.userData.npc) o = o.parent;
+    if (o) hitNPC(o.userData.npc, t === 'sniper' ? 50 : 25, end);
+  }
+  tracer(from.clone().addScaledVector(dir, 0.6), end);
+}
+function updateParts(dt) {
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i];
+    p.v.y -= 9 * dt; p.m.position.addScaledVector(p.v, dt);
+    if (p.m.position.y < 0.05) { p.m.position.y = 0.05; p.v.set(0, 0, 0); }
+    p.life -= dt;
+    if (p.life <= 0) { scene.remove(p.m); parts.splice(i, 1); }
+  }
+}
+function updateTracers(dt) {
+  for (let i = tracers.length - 1; i >= 0; i--) {
+    tracers[i].life -= dt;
+    if (tracers[i].life <= 0) { scene.remove(tracers[i].l); tracers.splice(i, 1); }
+  }
+}
+
+// ---------- برخورد ----------
+function pushOut(o, R) {
+  for (const b of obstacles) {
+    const dx = o.x - b.x, dz = o.z - b.z;
+    const ox = b.hx + R - Math.abs(dx), oz = b.hz + R - Math.abs(dz);
+    if (ox > 0 && oz > 0) {
+      if (ox < oz) o.x += dx < 0 ? -ox : ox;
+      else o.z += dz < 0 ? -oz : oz;
+    }
+  }
+  o.x = clamp(o.x, -104, 104); o.z = clamp(o.z, -104, 104);
+}
+function pushCars(o) {
+  for (const c of cars) {
+    if (c === inCar) continue;
+    const dx = o.x - c.x, dz = o.z - c.z, d = Math.hypot(dx, dz);
+    if (d < 2.2 && d > 0.001) { o.x = c.x + dx / d * 2.2; o.z = c.z + dz / d * 2.2; }
+  }
+}
+
+// ---------- حرکت بازیکن ----------
+function walk(f, r, dt) {
+  if (story.lockControls) return;
+  let len = Math.hypot(f, r);
+  if (len > 1) { f /= len; r /= len; len = 1; }
+  const run = keys.ShiftLeft || keys.ShiftRight || runBtn;
+  const sp = run ? 9 : 5.5;
+  const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
+  const vx = (fx * f + rx * r) * sp * dt, vz = (fz * f + rz * r) * sp * dt;
+  const moving = len > 0.05;
+  player.position.x += vx; player.position.z += vz;
+  if (viewMode === 'first') player.rotation.y = camYaw + Math.PI;
+  else if (moving) player.rotation.y = Math.atan2(vx, vz);
+  if (wantJump && onGround) { vy = 6.5; onGround = false; }
+  wantJump = false;
+  vy -= 18 * dt;
+  player.position.y += vy * dt;
+  if (player.position.y <= 0) { player.position.y = 0; vy = 0; onGround = true; }
+  pushOut(player.position, 0.45);
+  pushCars(player.position);
+  walkTime += dt * (moving ? (run ? 13 : 9) : 2);
+  const sw = moving && onGround ? Math.sin(walkTime) * (run ? 1 : 0.7) : 0;
+  legL.rotation.x = sw; legR.rotation.x = -sw;
+  armL.rotation.x = -sw * 0.7; armR.rotation.x = sw * 0.7;
+}
+function drive(c, f, r, dt) {
+  if (story.lockControls) return;
+  c.speed += (f * 16 - c.speed) * Math.min(1, dt * 1.5);
+  const k = Math.min(1, Math.abs(c.speed) / 6) * (c.speed < 0 ? -1 : 1);
+  c.ry -= r * k * dt * 1.8;
+  c.x += Math.sin(c.ry) * c.speed * dt;
+  c.z += Math.cos(c.ry) * c.speed * dt;
+  pushOut(c, 1.9);
+  c.g.position.set(c.x, 0, c.z); c.g.rotation.y = c.ry;
+  player.position.set(c.x, 0, c.z); player.rotation.y = c.ry;
+}
+
+// ---------- دوربین ----------
+function updateCamera(dt) {
+  if (story.cinematicCam) return; // دوربین سینمایی جدا کنترل می‌شود
+  const ads = (adsToggle || adsMouse) && slots[cur] === 'sniper';
+  const fov = ads ? 22 : 70;
+  if (Math.abs(fov - curFov) > 0.1) { curFov = fov; cam.fov = fov; cam.updateProjectionMatrix(); }
+  const cp = Math.cos(camPitch), sp = Math.sin(camPitch);
+  const dx = -Math.sin(camYaw) * cp, dy = sp, dz = -Math.cos(camYaw) * cp;
+  const tg = new THREE.Vector3(player.position.x, player.position.y + 1.6, player.position.z);
+  if (viewMode === 'first') {
+    cam.position.set(tg.x, tg.y + 0.15, tg.z);
+    cam.lookAt(tg.x + dx, tg.y + 0.15 + dy, tg.z + dz);
+  } else {
+    const dist = ads ? 3.2 : 6.5;
+    const want = new THREE.Vector3(tg.x - dx * dist, tg.y - dy * dist + 0.5, tg.z - dz * dist);
+    cam.position.lerp(want, Math.min(1, dt * 14));
+    cam.lookAt(tg);
+  }
+}
+
+// ---------- نقشه ----------
+const mini = $('mini'), mc = mini.getContext('2d'), big = $('big'), bc = big.getContext('2d');
+function drawMap(ctx, W) {
+  const k = W / 240, P = (x, z) => [(x + 120) * k, (z + 120) * k];
+  ctx.fillStyle = '#d8b37c'; ctx.fillRect(0, 0, W, W);
+  ctx.fillStyle = '#2b86b0'; ctx.fillRect(0, 0, (-107 + 120) * k, W);
+  ctx.fillStyle = '#3a3d42';
+  ROADS.forEach(r => {
+    const a = P(r, 0), b = P(0, r);
+    ctx.fillRect(a[0] - 5 * k, 0, 10 * k, W);
+    ctx.fillRect(0, b[1] - 5 * k, W, 10 * k);
+  });
+  ctx.fillStyle = '#8c7b66';
+  obstacles.forEach(b => { if (b.hx > 1) { const p = P(b.x - b.hx, b.z - b.hz); ctx.fillRect(p[0], p[1], b.hx * 2 * k, b.hz * 2 * k); } });
+  ctx.fillStyle = '#ff9f1a';
+  cars.forEach(c => { const p = P(c.x, c.z); ctx.fillRect(p[0] - 2, p[1] - 2, 4, 4); });
+  npcs.forEach(n => {
+    const p = P(n.x, n.z);
+    ctx.fillStyle = n.dead ? '#a00' : '#fff';
+    ctx.beginPath(); ctx.arc(p[0], p[1], n.dead ? 2 : 2.5, 0, TAU); ctx.fill();
+  });
+  const p = P(player.position.x, player.position.z);
+  const hx = -Math.sin(camYaw), hy = -Math.cos(camYaw), s = Math.max(W / 100, 6);
+  ctx.fillStyle = '#ffd23f';
+  ctx.beginPath();
+  ctx.moveTo(p[0] + hx * s, p[1] + hy * s);
+  ctx.lineTo(p[0] - hx * s * 0.6 - hy * s * 0.6, p[1] - hy * s * 0.6 + hx * s * 0.6);
+  ctx.lineTo(p[0] - hx * s * 0.6 + hy * s * 0.6, p[1] - hy * s * 0.6 - hx * s * 0.6);
+  ctx.closePath(); ctx.fill();
+}
+
+// =====================================================
+// ========== بخش داستانی / سکانس سینمایی ==============
+// =====================================================
+const story = {
+  phase: 'peaceful', // peaceful | jets | bombing | escape | call | smoke | blackout | done
+  timer: 0,
+  lockControls: false,
+  lockLook: false,
+  cinematicCam: false,
+  skipReady: false,
+  jets: [],
+  bombs: [],
+  warnings: [], // دایره‌های قرمز روی زمین
+  explosions: [],
+  smokeMeshes: [],
+  dialogQueue: [],
+  dialogActive: false,
+  destroyedCount: 0
+};
+
+// مدل ساده جنگنده
+function makeJet(type) {
+  const g = new THREE.Group();
+  const bodyCol = type === 'B2' ? 0x2a2a2a : 0x3a4a5a;
+  // بدنه
+  box(1.2, 0.35, 4.5, M(bodyCol), 0, 0, 0, g);
+  // بال‌ها
+  if (type === 'B2') {
+    box(8, 0.12, 2.2, M(bodyCol), 0, 0, 0.3, g);
+  } else {
+    box(6, 0.1, 1.6, M(bodyCol), 0, 0, -0.2, g);
+    box(0.15, 1.2, 0.8, M(bodyCol), 0, 0.6, -1.8, g); // عمودی
+  }
+  // کابین
+  box(0.5, 0.25, 0.9, M(0x1a2535), 0, 0.25, 1.2, g);
+  g.scale.set(1.8, 1.8, 1.8);
+  add(g);
+  return g;
+}
+
+function spawnJets() {
+  const types = ['F35', 'F16', 'F35', 'B2', 'F16', 'F35'];
+  types.forEach((t, i) => {
+    const j = {
+      g: makeJet(t),
+      type: t,
+      x: -180 + i * 25 + rnd() * 10,
+      y: 55 + rnd() * 15,
+      z: -120 + rnd() * 40,
+      vx: 55 + rnd() * 20,
+      vz: 8 + rnd() * 6,
+      dropped: false,
+      dropTime: 1.5 + i * 0.4 + rnd() * 0.5
+    };
+    j.g.position.set(j.x, j.y, j.z);
+    j.g.rotation.y = Math.PI / 2;
+    j.g.rotation.z = -0.08;
+    story.jets.push(j);
+  });
+  sfx('jet');
+}
+
+function createWarningCircle(x, z, maxR) {
+  const geo = new THREE.RingGeometry(0.3, 1, 32);
+  const mat = new THREE.MeshBasicMaterial({ color: 0xff2222, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
+  const m = new THREE.Mesh(geo, mat);
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(x, 0.08, z);
+  add(m);
+  const w = { mesh: m, x, z, r: 0.5, maxR, life: 2.2, age: 0 };
+  story.warnings.push(w);
+  return w;
+}
+
+function spawnBomb(fromX, fromY, fromZ, targetX, targetZ) {
+  const bomb = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.18, 0.12, 0.9, 8),
+    M(0x2a2a2a)
+  );
+  bomb.position.set(fromX, fromY - 2, fromZ);
+  bomb.rotation.x = Math.PI / 2;
+  add(bomb);
+  const dist = Math.hypot(targetX - fromX, targetZ - fromZ);
+  const speed = 38;
+  const time = Math.max(1.2, dist / speed);
+  const w = createWarningCircle(targetX, targetZ, 7 + rnd() * 4);
+  story.bombs.push({
+    mesh: bomb,
+    x: fromX, y: fromY - 2, z: fromZ,
+    tx: targetX, tz: targetZ,
+    vy: -12,
+    life: time,
+    age: 0,
+    warning: w
+  });
+}
+
+function explode(x, z, radius) {
+  sfx('explosion');
+  // ذرات انفجار
+  for (let i = 0; i < 18; i++) {
+    const p = new THREE.Mesh(new THREE.SphereGeometry(0.15 + rnd() * 0.25, 6, 6), M(0xff6600));
+    p.position.set(x, 1 + rnd() * 2, z);
+    add(p);
+    parts.push({
+      m: p,
+      v: new THREE.Vector3((rnd() - 0.5) * 12, 4 + rnd() * 8, (rnd() - 0.5) * 12),
+      life: 0.9 + rnd() * 0.5
+    });
+  }
+  // دود
+  const smoke = new THREE.Mesh(
+    new THREE.SphereGeometry(2.5 + rnd(), 8, 6),
+    new THREE.MeshBasicMaterial({ color: 0x444444, transparent: true, opacity: 0.45 })
+  );
+  smoke.position.set(x, 2, z);
+  add(smoke);
+  story.smokeMeshes.push({ mesh: smoke, life: 12, age: 0 });
+
+  // آسیب به بازیکن
+  const dx = player.position.x - x, dz = player.position.z - z;
+  const dist = Math.hypot(dx, dz);
+  if (dist < radius) {
+    const dmg = dist < radius * 0.35 ? 100 : (dist < radius * 0.7 ? 55 : 28);
+    hp = Math.max(0, hp - dmg);
+    hud();
+    if (hp <= 0) {
+      say('جان شما به پایان رسید. بازی از نو شروع می‌شود...', 4000);
+      setTimeout(() => location.reload(), 3500);
+      return;
+    }
+    if (dmg >= 50) say('نزدیک انفجار بودید! جان زیادی از دست دادید.', 2500);
+  }
+
+  // کشتن NPCها
+  npcs.forEach(n => {
+    if (n.dead) return;
+    const d = Math.hypot(n.x - x, n.z - z);
+    if (d < radius * 0.9) {
+      killNPC(n);
+      for (let i = 0; i < 6; i++) spawnBlood(new THREE.Vector3(n.x, 1, n.z));
+    }
+  });
+
+  // تخریب ساختمان‌ها
+  buildings.forEach(b => {
+    if (b.destroyed) return;
+    const d = Math.hypot(b.x - x, b.z - z);
+    if (d < radius + b.w * 0.4) {
+      b.destroyed = true;
+      story.destroyedCount++;
+      // جابجایی و کج کردن
+      b.mesh.position.y = b.h * 0.15;
+      b.mesh.rotation.z = (rnd() - 0.5) * 0.9;
+      b.mesh.rotation.x = (rnd() - 0.5) * 0.5;
+      b.mesh.material.color.setHex(0x555555);
+    }
+  });
+
+  // ماشین‌ها
+  cars.forEach(c => {
+    if (c.flipped) return;
+    const d = Math.hypot(c.x - x, c.z - z);
+    if (d < radius * 0.85) {
+      c.flipped = true;
+      c.mode = 'parked';
+      c.speed = 0;
+      c.g.rotation.z = Math.PI * 0.6 + rnd() * 0.4;
+      c.g.position.y = 0.9;
+    }
+  });
+}
+
+function updateStory(dt, now) {
+  story.timer += dt;
+
+  // ----- فاز آرام -----
+  if (story.phase === 'peaceful') {
+    if (story.timer > 8) {
+      story.phase = 'jets';
+      story.timer = 0;
+      story.lockControls = true;
+      story.lockLook = true;
+      story.cinematicCam = true;
+      $('storyUI').style.display = 'block';
+      $('cinematicSkip').style.display = 'block';
+      story.skipReady = true;
+      spawnJets();
+      showSubtitle('جنگنده‌های دشمن از آسمان نزدیک می‌شوند...', 3500);
+      // دوربین را به سمت آسمان بچرخان
+      camYaw = 0.2;
+      camPitch = 0.55;
+    }
+  }
+
+  // ----- پرواز جنگنده‌ها -----
+  if (story.phase === 'jets' || story.phase === 'bombing') {
+    story.jets.forEach(j => {
+      j.x += j.vx * dt;
+      j.z += j.vz * dt;
+      j.g.position.set(j.x, j.y, j.z);
+      j.dropTime -= dt;
+      if (!j.dropped && j.dropTime <= 0) {
+        j.dropped = true;
+        // چند بمب
+        for (let k = 0; k < 2 + Math.floor(rnd() * 2); k++) {
+          const tx = player.position.x + (rnd() - 0.5) * 55 + (k - 1) * 12;
+          const tz = player.position.z + (rnd() - 0.5) * 45 + (k - 1) * 8;
+          spawnBomb(j.x, j.y, j.z, tx, tz);
+        }
+      }
+    });
+
+    if (story.phase === 'jets' && story.timer > 3.5) {
+      story.phase = 'bombing';
+      story.timer = 0;
+      showSubtitle('بمباران شروع شد! از دایره‌های قرمز دور شوید!', 4000);
+      // اجازه حرکت برای فرار
+      story.lockControls = false;
+      story.lockLook = false;
+      story.cinematicCam = false;
+      viewMode = 'first';
+      player.visible = false;
+      camPitch = 0.15;
+    }
+  }
+
+  // ----- بمب‌ها -----
+  for (let i = story.bombs.length - 1; i >= 0; i--) {
+    const b = story.bombs[i];
+    b.age += dt;
+    const t = Math.min(1, b.age / b.life);
+    b.x = b.x + (b.tx - b.x) * dt * 1.8;
+    b.z = b.z + (b.tz - b.z) * dt * 1.8;
+    b.y = b.y + b.vy * dt;
+    b.vy -= 18 * dt;
+    b.mesh.position.set(b.x, b.y, b.z);
+    if (b.warning) {
+      b.warning.r = 0.5 + t * b.warning.maxR;
+      b.warning.mesh.scale.set(b.warning.r, b.warning.r, 1);
+      b.warning.mesh.material.opacity = 0.25 + 0.4 * Math.sin(b.age * 8);
+    }
+    if (b.y <= 0.3 || t >= 1) {
+      explode(b.tx, b.tz, b.warning ? b.warning.maxR : 8);
+      scene.remove(b.mesh);
+      if (b.warning) {
+        scene.remove(b.warning.mesh);
+        const wi = story.warnings.indexOf(b.warning);
+        if (wi >= 0) story.warnings.splice(wi, 1);
+      }
+      story.bombs.splice(i, 1);
+    }
+  }
+
+  // هشدارها
+  story.warnings.forEach(w => {
+    w.age += dt;
+    w.mesh.scale.set(w.r, w.r, 1);
+  });
+
+  // دود
+  for (let i = story.smokeMeshes.length - 1; i >= 0; i--) {
+    const s = story.smokeMeshes[i];
+    s.age += dt;
+    s.mesh.scale.setScalar(1 + s.age * 0.15);
+    s.mesh.material.opacity = Math.max(0, 0.45 - s.age * 0.03);
+    s.mesh.position.y += dt * 0.4;
+    if (s.age > s.life) {
+      scene.remove(s.mesh);
+      story.smokeMeshes.splice(i, 1);
+    }
+  }
+
+  // ----- بعد از بمباران -----
+  if (story.phase === 'bombing' && story.timer > 18 && story.bombs.length === 0) {
+    story.phase = 'call';
+    story.timer = 0;
+    story.lockControls = true;
+    story.lockLook = true;
+    startMortezaCall();
+  }
+
+  // ----- تماس مرتضی -----
+  if (story.phase === 'call') {
+    // دیالوگ‌ها در صف
+  }
+
+  // ----- دود و سیاه شدن -----
+  if (story.phase === 'smoke') {
+    // افزایش مه
+    scene.fog.near = Math.max(8, 90 - story.timer * 8);
+    scene.fog.far = Math.max(40, 280 - story.timer * 18);
+    scene.background.lerp(new THREE.Color(0x3a3a3a), dt * 0.3);
+    if (story.timer > 7) {
+      story.phase = 'blackout';
+      story.timer = 0;
+      $('black').style.opacity = '1';
+      showSubtitle('چشم‌هایتان سنگین می‌شود...', 3000);
+    }
+  }
+
+  if (story.phase === 'blackout' && story.timer > 4) {
+    story.phase = 'done';
+    showSubtitle('ادامه داستان در نسخه‌های بعدی...', 5000);
+    // در نسخه‌های بعدی: اتاق بازجویی
+  }
+}
+
+function showSubtitle(text, ms) {
+  const el = $('subtitle');
+  el.textContent = text;
+  el.style.opacity = 1;
+  clearTimeout(showSubtitle.t);
+  showSubtitle.t = setTimeout(() => { el.style.opacity = 0; }, ms || 3000);
+}
+
+function showDialog(name, text, portrait, duration) {
+  $('dialogBox').style.display = 'flex';
+  $('dialogName').textContent = name;
+  $('dialogText').textContent = text;
+  $('portrait').textContent = portrait || '🪖';
+  story.dialogActive = true;
+  clearTimeout(showDialog.t);
+  showDialog.t = setTimeout(() => {
+    $('dialogBox').style.display = 'none';
+    story.dialogActive = false;
+    if (story.dialogQueue.length) {
+      const next = story.dialogQueue.shift();
+      showDialog(next.name, next.text, next.portrait, next.dur);
+    } else if (story.phase === 'call') {
+      // بعد از تماس
+      story.phase = 'smoke';
+      story.timer = 0;
+      story.lockControls = false;
+      story.lockLook = false;
+      say('از منطقه بمباران فاصله بگیرید... دود همه جا را گرفته.', 4000);
+    }
+  }, duration || 4500);
+}
+
+function startMortezaCall() {
+  story.dialogQueue = [
+    { name: 'مرتضی', text: 'امیرحسین! صدای منو می‌شنوی؟ این مرتضیه. از طریق هندزفری باهات حرف می‌زنم.', portrait: '🪖', dur: 5000 },
+    { name: 'مرتضی', text: 'شهر داره بمباران می‌شه. جنگنده‌های آمریکایی F-۳۵ و B-۲ دیدن. باید فوری از اونجا فرار کنی!', portrait: '🪖', dur: 5500 },
+    { name: 'مرتضی', text: 'جان سالم به در ببر و به سمت پایگاه بیا. منتظرتیم. خدا بهت قوت بده برادر.', portrait: '🪖', dur: 5000 }
+  ];
+  const first = story.dialogQueue.shift();
+  showDialog(first.name, first.text, first.portrait, first.dur);
+  showSubtitle('تماس ورودی از مرتضی...', 2000);
+}
+
+story.skipCinematic = function () {
+  if (story.phase === 'jets' || story.phase === 'peaceful') {
+    // پرش به بمباران
+    story.phase = 'bombing';
+    story.timer = 0;
+    story.lockControls = false;
+    story.lockLook = false;
+    story.cinematicCam = false;
+    story.skipReady = false;
+    $('cinematicSkip').style.display = 'none';
+    if (story.jets.length === 0) spawnJets();
+    showSubtitle('بمباران شروع شد! از دایره‌های قرمز دور شوید!', 3500);
+  }
+};
+
+// ---------- حلقه‌ی اصلی ----------
+const scope = $('scope');
+let last = performance.now(), mapTimer = 0;
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, 0.05); last = now;
+  const kf = ((keys.KeyW || keys.ArrowUp) ? 1 : 0) - ((keys.KeyS || keys.ArrowDown) ? 1 : 0);
+  const kr = ((keys.KeyD || keys.ArrowRight) ? 1 : 0) - ((keys.KeyA || keys.ArrowLeft) ? 1 : 0);
+  const f = kf - joyY, r = kr + joyX;
+  if (inCar) drive(inCar, f, r, dt); else walk(f, r, dt);
+  cars.forEach(c => {
+    if (c.mode === 'ai' && !c.flipped) {
+      c.pos += c.dir * c.speed * dt;
+      if (c.pos > 105) c.pos = -105; if (c.pos < -105) c.pos = 105;
+      placeAI(c);
+    }
+    if (c !== inCar) {
+      c.g.position.set(c.x, c.flipped ? 0.9 : 0, c.z);
+      if (!c.flipped) c.g.rotation.y = c.ry;
+    }
+  });
+  npcs.forEach(n => updateNPC(n, dt));
+  updateCamera(dt);
+  attachGun();
+  if ((fireMouse || fireBtn) && !story.lockControls) fire(now / 1000);
+  updateParts(dt); updateTracers(dt);
+  updateStory(dt, now);
+  scope.style.display = (adsToggle || adsMouse) && slots[cur] === 'sniper' && !story.lockControls ? 'block' : 'none';
+  mapTimer -= dt;
+  if (mapTimer <= 0) { mapTimer = 0.15; drawMap(mc, 280); if (bigOn) drawMap(bc, 800); }
+  renderer.render(scene, cam);
+  requestAnimationFrame(frame);
+}
+
+// ---------- آغاز ----------
+refreshHeld(); hud();
+say('شهر در آرامش است... چند لحظه صبر کنید. حرکت: W A S D | شلیک: دکمه قرمز', 7000);
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
